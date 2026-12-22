@@ -376,3 +376,7 @@ SRM feed parser (XXE-hardened). CI runs the API suite and the web lint + typeche
 - [x] **Phase 9** Docker images, full-stack compose, Prometheus + Grafana, free-tier deployment (Vercel + Render + Neon + Upstash), pluggable event transport (`v0.9.0`)
 - [x] Campus directory of 75 SRM clubs with moderated events and recruitments, public browsing, one-click demo sandbox
 - [ ] Onboard SRM clubs (target: April 2027)
+
+## License
+
+[MIT](LICENSE)
