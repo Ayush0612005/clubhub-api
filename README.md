@@ -22,6 +22,9 @@ event you hold a ticket for, and certificates. Change anything; it resets every 
 | **Campus directory** | **Public certificate check** |
 | ![What's on](docs/screenshots/campus.png) | ![Certificate verification](docs/screenshots/verify.png) |
 
+**Built with AI assistance (Claude Code).** I used Claude Code heavily for the code, tests and documentation.
+I directed the work, and reviewed and verified the results myself. Behaviour is checked with automated tests against real PostgreSQL, Kafka and Redis containers in CI.
+
 ## Highlights
 
 - **Tenant isolation enforced by the database.** Schema-per-club through Hibernate's
