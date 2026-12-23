@@ -4,7 +4,7 @@
 ![Java 25](https://img.shields.io/badge/Java-25-orange)
 ![Spring Boot 4.1](https://img.shields.io/badge/Spring%20Boot-4.1-6DB33F)
 ![PostgreSQL 18](https://img.shields.io/badge/PostgreSQL-18-336791)
-![Tests](https://img.shields.io/badge/tests-204%20on%20Testcontainers-2ea44f)
+![Tests](https://img.shields.io/badge/tests-205-2ea44f)
 
 A **multi-tenant SaaS for college clubs** where every club gets its own PostgreSQL schema, with a
 recruitment pipeline, events with signed QR tickets, verifiable PDF certificates and live
@@ -14,7 +14,7 @@ notifications. On top of it sits a public campus directory of the 75 clubs at SR
 admin of a sandbox club with applicants at every stage, past events with check-ins, an upcoming
 event you hold a ticket for, and certificates. Change anything; it resets every hour.
 · [API docs (Swagger)](https://clubhub-api-9sw2.onrender.com/swagger-ui.html)
-· The API is on a free tier and sleeps when idle, so the first request can take ~50 s.
+· The API is on a free tier and sleeps when idle, so the first request can take a minute or more (up to ~3).
 
 | Recruitment pipeline | Event with a signed QR ticket |
 |---|---|
@@ -23,23 +23,25 @@ event you hold a ticket for, and certificates. Change anything; it resets every 
 | ![What's on](docs/screenshots/campus.png) | ![Certificate verification](docs/screenshots/verify.png) |
 
 **Built with AI assistance (Claude Code).** I used Claude Code heavily for the code, tests and documentation.
-I directed the work, and reviewed and verified the results myself. Behaviour is checked with automated tests against real PostgreSQL, Kafka and Redis containers in CI.
+I directed the work, and reviewed and verified the results myself. Behaviour is checked with automated tests against
+real PostgreSQL, Kafka and Redis containers in CI.
 
 ## Highlights
 
-- **Tenant isolation enforced by the database.** Schema-per-club through Hibernate's
+- **One PostgreSQL schema per club.** Schema-per-club through Hibernate's
   `MultiTenantConnectionProvider`; the club comes from a *signed* JWT claim and membership is
   re-checked on every request, so a removed member loses access instantly. Cross-club access is
   tested over HTTP.
-- **Auth that holds up to review.** 15-minute JWTs plus opaque refresh tokens that rotate on every
-  use; replaying an old one revokes the whole login. No account enumeration (same answer and timing).
+- **Short-lived tokens, revocable sessions.** 15-minute JWTs plus opaque refresh tokens that rotate on every
+  use; replaying an old one revokes the whole login. Login and password reset do
+  not reveal whether an account exists.
 - **Correct under concurrency.** Event capacity uses a row lock (12 parallel registrations for 3
   seats yield exactly 3); double QR scans are stopped by a unique constraint, not by hope.
 - **Event-driven notifications.** Domain events published after commit to Kafka, two consumer
   groups (inbox + email), idempotent consumers, dead-letter topic, live push over STOMP WebSocket.
-- **Tickets and certificates you can't forge.** QR tickets are HMAC-signed, not stored; PDF
+- **Verifiable tickets and certificates.** QR tickets are HMAC-signed, not stored; PDF
   certificates carry a QR to a public verification page.
-- **Tested for real.** 204 tests against real PostgreSQL 18, Kafka and Redis via Testcontainers, run by
+- **Tested on real services.** 205 tests, 173 of them on PostgreSQL 18, Kafka and Redis via Testcontainers, run by
   GitHub Actions on every push alongside the web app's lint, typecheck and build.
 
 ## Architecture
@@ -86,13 +88,13 @@ Honest about the free deployment: the live demo trades a few production pieces f
 
 | Decision | Why |
 |---|---|
-| Schema-per-tenant (not a `tenant_id` column) | Isolation enforced by the database, not by remembering a `WHERE`; per-club export/delete is trivial. Trade-off: migrations run N times, fine for hundreds of clubs. |
+| Schema-per-tenant (not a `tenant_id` column) | Each connection is switched to one club's schema, so a forgotten `WHERE` cannot leak another club's rows; per-club export/delete is trivial. Trade-offs: migrations run N times, and all schemas share one database role, so the isolation is routing in the app, not separate database permissions. |
 | PostgreSQL over MySQL | Real schemas plus transactional DDL: a failed migration rolls back cleanly in every club schema. |
 | Club comes from a signed JWT claim, membership re-checked per request | A header can be forged; a claim can't. Re-checking the DB makes removals/demotions immediate instead of waiting for token expiry. |
 | Role checked from the DB, not the token | A token issued before a demotion must not keep old powers. Tested explicitly. |
 | Short JWT + rotating opaque refresh token | JWTs can't be revoked, so they live 15 min. Refresh tokens are revocable, stored as SHA-256 hashes, rotated on every use; reuse revokes that login's token family. |
 | `ScopedValue` for tenant/member context | No `ThreadLocal.clear()` to forget, so no tenant leaking into the next request on a pooled thread. |
-| Same response for "club doesn't exist" and "not a member" | Outsiders can't enumerate club slugs; same idea for login (no email enumeration, timing equalised with a dummy BCrypt check). |
+| Login, password reset and resend never say whether an email has an account | Stops probing for registered emails; login runs a dummy BCrypt check for unknown emails so the timing matches. Known gap: registration does answer `409` for an email that is taken. |
 | `DelegatingPasswordEncoder` (BCrypt) | Hash algorithm can be upgraded later without forcing password resets. |
 | Testcontainers, not H2 | `search_path`, row locks and schema behaviour are PostgreSQL-specific; tests run against real Postgres 18. |
 | Shared demo club that resets lazily on the next demo login after an hour | Free hosts sleep, and a sleeping process runs no scheduler; a lazy reset happens exactly when someone is about to look. Only the club's schema is dropped and rebuilt, so the tenant id in visitors' JWTs stays valid mid-session. |
@@ -134,7 +136,7 @@ Honest about the free deployment: the live demo trades a few production pieces f
 Session handling: access token in memory + localStorage, **one shared refresh promise** so a burst of
 401s triggers a single `/refresh`, and club-scoped tokens obtained lazily per club via `switch-club`.
 Live updates arrive over STOMP and invalidate the relevant TanStack queries instead of polling.
-The door scanner (ZXing) is code-split so the main bundle stays around 130 kB gzipped.
+The door scanner (ZXing) is code-split so the main bundle stays under 150 kB gzipped.
 
 ## How it works
 
@@ -293,7 +295,7 @@ docker compose up -d                                  # PostgreSQL 18 :5432, Kaf
 
 | Env var | Purpose | Default |
 |---|---|---|
-| `JWT_SECRET` | HS256 signing key, >= 32 bytes | dev-only value (never use in production) |
+| `JWT_SECRET` | HS256 signing key, >= 32 bytes | dev-only value; required, with no default, in the `cloud` profile |
 | `CLUBHUB_ADMIN_EMAIL` | existing account promoted to `PLATFORM_ADMIN` at startup | none |
 | `CLUBHUB_S3_BUCKET` · `AWS_REGION` | S3 bucket and region for uploads | `clubhub-dev` · `ap-south-1` |
 | `AWS_ACCESS_KEY_ID` · `AWS_SECRET_ACCESS_KEY` | S3/SES credentials locally (EC2 uses its instance role) | AWS default chain |
@@ -358,7 +360,7 @@ Every endpoint, with who may call it: **[docs/API.md](docs/API.md)** · Swagger 
 ./mvnw verify    # requires Docker; spins up throwaway PostgreSQL 18, Kafka and Redis containers
 ```
 
-204 tests against real PostgreSQL 18, Kafka (KRaft) and Redis containers, including: cross-club isolation
+205 tests, 173 of them against real PostgreSQL 18, Kafka (KRaft) and Redis containers, including: cross-club isolation
 over HTTP (`TenantIsolationTest`), forged / expired / `alg:none` tokens, refresh-token replay
 detection, live role changes, last-admin protection, recruitment state machines, concurrent
 registrations against capacity, QR tickets decoded from the PNG like a door scanner would, Kafka

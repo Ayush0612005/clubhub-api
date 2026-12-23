@@ -30,6 +30,8 @@ spring:
       url: ${REDIS_URL}           # Upstash: rediss://default:<password>@<host>:6379 (TLS)
 
 clubhub:
+  jwt:
+    secret: ${JWT_SECRET}         # no default here: without it the app must not start (the dev secret is public)
   events:
     transport: in-process         # see InProcessEventRelay; "kafka" in the cloud-kafka profile
   campus:

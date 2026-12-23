@@ -11,7 +11,7 @@ Every service below has a free tier that needs **no credit card**. Nothing here 
 | Piece | Service | Free tier (Sep 2026) | Trade-off |
 |---|---|---|---|
 | Frontend | [Vercel](https://vercel.com) Hobby | 100 GB transfer/month | Personal / non-commercial use only |
-| API | [Render](https://render.com) free web service | 512 MB, 750 h/month | **Sleeps after 15 min idle**; first request then takes ~30–60 s |
+| API | [Render](https://render.com) free web service | 512 MB, 750 h/month | **Sleeps after 15 min idle**; first request then takes 1–3 minutes |
 | PostgreSQL | [Neon](https://neon.tech) free | 0.5 GB | Compute pauses when idle (wakes in ~1 s) |
 | Redis | [Upstash](https://upstash.com) free | 256 MB, 500K commands/month | Enough for rate limiting |
 | Events | in-process (no broker) | | One instance, no retries/DLT; Kafka is optional via the `cloud-kafka` profile |

@@ -185,7 +185,7 @@ export default function Landing() {
               <span className="text-signal-ink">One place.</span>
             </h1>
             <p className="mt-7 max-w-xl text-lg leading-relaxed text-ink-2">
-              75+ SRM clubs, what they have coming up and who's recruiting, instead of chasing posters across
+              75 SRM clubs, what they have coming up and who's recruiting, instead of chasing posters across
               Instagram and WhatsApp groups. Clubs that want more get a full workspace: recruitment pipeline, QR
               check-in and certificates.
             </p>
@@ -235,7 +235,7 @@ export default function Landing() {
         <dl className="relative mt-16 grid gap-px border-y border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
           {[
             ['1', 'PostgreSQL schema per club'],
-            ['180+', 'Integration tests on real infra'],
+            ['170+', 'Integration tests on real infra'],
             ['4', 'Roles, from member to platform admin'],
             ['0', 'Paper forms at the door'],
           ].map(([value, label]) => (
@@ -300,7 +300,7 @@ export default function Landing() {
             <Eyebrow n={5}>Under the hood</Eyebrow>
             <Heading lead="A real multi-tenant SaaS," className="sm:text-[2.6rem]">not a template.</Heading>
             <p className="mt-6 leading-relaxed text-muted">
-              Isolated tenants, signed tokens, event-driven notifications and 180+ integration tests against real
+              Isolated tenants, signed tokens, event-driven notifications and 170+ integration tests against real
               PostgreSQL, Kafka and Redis.
             </p>
             <a

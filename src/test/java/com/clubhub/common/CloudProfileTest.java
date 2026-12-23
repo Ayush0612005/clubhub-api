@@ -25,7 +25,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "DATABASE_URL=jdbc:postgresql://replaced-by-service-connection/db",
         "DATABASE_USERNAME=unused",
         "DATABASE_PASSWORD=unused",
-        "REDIS_URL=redis://replaced-by-service-connection:6379"})
+        "REDIS_URL=redis://replaced-by-service-connection:6379",
+        "JWT_SECRET=test-only-secret-for-the-cloud-profile-0123456789"})
 @ActiveProfiles("cloud")
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
